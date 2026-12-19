@@ -1,27 +1,40 @@
-#include <boost/asio.hpp>
 #include <print>
-#include <iostream>
+#include <array>
+#include<iostream>
+#include <boost/asio.hpp>
+
 using boost::asio::ip::tcp;
-using boost::asio::ip::udp;
+
+void readTCP(tcp::socket &socket)
+{
+    std::array<char, 128> buf;
+    boost::system::error_code ec;
+
+    std::size_t bytes{boost::asio::read(socket, boost::asio::buffer(buf), ec)};
+
+    if (ec == boost::asio::error::eof) {
+        std::println("Connection closed");
+    } else if (ec) {
+        std::println("Error: {}", ec.message());
+    } else {
+        std::cout.write(buf.data(), bytes);
+    }
+}
 
 int main()
 {
-    boost::asio::io_context io;
-    tcp::acceptor acceptor(io, tcp::endpoint(tcp::v4(), 8000));
-    udp::socket udp_sock(io, udp::v4());
-    udp::endpoint dest(boost::asio::ip::make_address("127.0.0.1"), 9000);
+    try {
+        boost::asio::io_context io;
+        tcp::socket socket(io);
 
-    for (;;) {
-        tcp::socket client(io);
-        acceptor.accept(client);
+        tcp::resolver resolver(io);
+        auto endpoints = resolver.resolve("127.0.0.1", "5000");
+        boost::asio::connect(socket, endpoints);
 
-        char buf[1400];
-        boost::system::error_code ec;
-        for (;;) {
-            std::size_t n = client.read_some(boost::asio::buffer(buf), ec);
-            if (ec) std::cout << "read " << n << " bytes\n";
-            break;
-            udp_sock.send_to(boost::asio::buffer(buf, n), dest);
-        }
+        readTCP(socket);
+    } catch (const std::exception &e) {
+        std::println("Fatal: {}", e.what());
+        return 1;
     }
 }
+
