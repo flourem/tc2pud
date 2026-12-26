@@ -1,21 +1,42 @@
+#include <array>
 #include <iostream>
 #include <print>
+#include <string>
 #include <boost/asio.hpp>
 
-namespace ip = boost::asio::ip;
+using boost::asio::ip::tcp;
 
-int main() {
+void readTCP(tcp::socket &socket)
+{
+    std::array<char, 128> buf;
+    boost::system::error_code ec;
+
+    while (true) {
+        std::size_t bytes{socket.read_some(boost::asio::buffer(buf), ec)};
+
+        if (ec == boost::asio::error::eof) {
+            std::println("\nConnection closed");
+            break;
+        } else if (ec) {
+            std::println("Error: {}", ec.message());
+            break;
+        }
+
+        std::cout.write(buf.data(), bytes);
+        std::cout.flush();
+    }
+}
+
+int main()
+{
     try {
         boost::asio::io_context io;
-        ip::tcp::resolver resolver(io);
+        tcp::socket socket(io);
+        socket.connect({boost::asio::ip::make_address("127.0.0.1"), 5000});
 
-        auto endpoints = resolver.resolve("foo.com", "http");
-        for (const auto& entry : endpoints) {
-            const auto& ep = entry.endpoint();
-            std::println("{} {}",ep.address().to_string(),ep.port());
-        }
-    } catch (const std::exception& e) {
-        std::println("Resolve error: {}", e.what());
+        readTCP(socket);
+    } catch (const std::exception &e) {
+        std::println("Fatal: {}", e.what());
         return 1;
     }
 }
