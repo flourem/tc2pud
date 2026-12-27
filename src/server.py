@@ -8,7 +8,7 @@ def udpReceiver():
         s.bind(("127.0.0.1", 5001))
         while True:
             data, addr = s.recvfrom(1024)
-            print("UDP received:", data)
+            print("UDP received:", data.decode().strip())
 
 
 threading.Thread(target=udpReceiver, daemon=True).start()
