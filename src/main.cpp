@@ -24,8 +24,27 @@ awaitable<void> sendUDP(
     );
 
     if (ec) {
-        std::println("UDP send error: {}", ec.message());
+        std::println("UDP ERROR: {}", ec.message());
     }
+}
+
+awaitable<std::size_t> readTCP(tcp::socket &socket, std::span<char> buf)
+{
+    boost::system::error_code ec;
+    std::size_t bytes = co_await socket.async_read_some(
+        boost::asio::buffer(buf.data(), buf.size()),
+        boost::asio::redirect_error(use_awaitable, ec)
+    );
+
+    if (ec == boost::asio::error::eof) {
+        std::println("| CONNECTION CLOSED |");
+        co_return 0;
+    }
+    if (ec) {
+        std::println("ERROR: {}", ec.message());
+        co_return 0;
+    }
+    co_return bytes;
 }
 
 
