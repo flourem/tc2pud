@@ -11,22 +11,6 @@ using boost::asio::use_awaitable;
 using boost::asio::ip::tcp;
 using boost::asio::ip::udp;
 
-awaitable<void> sendUDP(
-    udp::socket &udp_sock,
-    const udp::endpoint &target,
-    std::span<const char> payload)
-{
-    boost::system::error_code ec;
-    co_await udp_sock.async_send_to(
-        boost::asio::buffer(payload.data(), payload.size()),
-        target,
-        boost::asio::redirect_error(use_awaitable, ec)
-    );
-
-    if (ec) {
-        std::println("UDP ERROR: {}", ec.message());
-    }
-}
 
 awaitable<std::size_t> readTCP(tcp::socket &socket, std::span<char> buf)
 {
@@ -45,6 +29,37 @@ awaitable<std::size_t> readTCP(tcp::socket &socket, std::span<char> buf)
         co_return 0;
     }
     co_return bytes;
+}
+
+awaitable<void> sendUDP(
+    udp::socket &udp_sock,
+    const udp::endpoint &target,
+    std::span<const char> payload)
+{
+    boost::system::error_code ec;
+    co_await udp_sock.async_send_to(
+        boost::asio::buffer(payload.data(), payload.size()),
+        target,
+        boost::asio::redirect_error(use_awaitable, ec)
+    );
+
+    if (ec) {
+        std::println("UDP ERROR: {}", ec.message());
+    }
+}
+
+
+awaitable<void> relay(tcp::socket &tcpSOC, udp::socket &udpSOC, const udp::endpoint &udpTarget)
+{
+    std::array<char, 128> buf{};
+
+    while (true) {
+        std::size_t bytes =
+                co_await readTCP(tcpSOC, buf);
+        if (bytes == 0) break;
+
+        co_await sendUDP(udpSOC, udpTarget, std::span<const char>{buf.data(), bytes});
+    }
 }
 
 
