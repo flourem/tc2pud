@@ -33,3 +33,8 @@ cmake --build build
 ```
 
 > **Note:** Addresses and ports are hardcoded. Change them in the source as needed.
+
+## License
+
+This project is licensed under the terms of the MIT License. See the [LICENSE](https://opensource.org/license/mit) file
+for details.
