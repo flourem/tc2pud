@@ -19,7 +19,7 @@ cd tc2pud
 ### 2. Start the dummy server
 
 ```bash
-python3 main.py
+python3 server.py
 ```
 
 ### 3. Build & Run
