@@ -59,8 +59,32 @@ awaitable<void> relay(tcp::socket &tcpSOC, udp::socket &udpSOC, const udp::endpo
         if (bytes == 0) break;
 
         co_await sendUDP(udpSOC, udpTarget, std::span<const char>{buf.data(), bytes});
+        std::cout.write(buf.data(), static_cast<std::streamsize>(bytes));
+        std::cout.flush();
     }
 }
 
 
-int main() { return 0; }
+int main()
+{
+    try {
+        boost::asio::io_context io;
+        tcp::socket tcpSock(io);
+        udp::socket udpSock(io, udp::v4());
+
+        const auto localhost = boost::asio::ip::make_address("127.0.0.1");
+        const udp::endpoint udpTarget{localhost, 5001};
+
+        tcpSock.connect({localhost, 5000});
+
+        co_spawn(io, relay(tcpSock, udpSock, udpTarget),
+                 [](std::exception_ptr e) {
+                     if (e) std::rethrow_exception(e);
+                 });
+
+        io.run();
+    } catch (const std::exception &e) {
+        std::println("Fatal: {}", e.what());
+        return 1;
+    }
+}
